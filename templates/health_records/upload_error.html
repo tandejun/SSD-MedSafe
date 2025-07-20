@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="error-page">
+    <h2>Upload Failed</h2>
+    <p>Your file could not be uploaded. Please ensure it meets the format and security requirements.</p>
+
+    {% if user_friendly_message %}
+    <p><strong>Reason:</strong> {{ user_friendly_message }}</p>
+    {% endif %}
+
+    {% if technical_details %}
+    <details>
+        <summary>Technical details</summary>
+        <pre>{{ technical_details }}</pre>
+    </details>
+    {% endif %}
+
+    <a href="{{ retry_url }}" class="btn btn-primary mt-3">Try Again</a>
+</div>
+{% endblock %}

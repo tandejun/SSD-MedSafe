@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>Order Refill for Prescription</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Select</th>
+                <th>Medication</th>
+                <th>Dosage</th>
+                <th>Max Days</th>
+                <th>Requested Days</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for form in formset %}
+            <tr>
+                <td>
+                    {{ form.prescription_item_id }}
+                    {{ form.selected }}
+                </td>
+                <td>{{ form.medication_name }}</td>
+                <td>{{ form.dosage }}</td>
+                <td>{{ form.duration_days }}</td>
+                <td>
+                    {{ form.requested_days }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button class="btn btn-primary" type="submit">Submit Refill Request</button>
+</form>
+
+<!-- Add this script at the bottom -->
+<script nonce="{{ request.csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const formCount = parseInt(document.querySelector('[name="form-TOTAL_FORMS"]').value);
+
+        for (let i = 0; i < formCount; i++) {
+            const checkbox = document.querySelector(`#id_form-${i}-selected`);
+            const daysInput = document.querySelector(`#id_form-${i}-requested_days`);
+
+            function toggleInput() {
+                if (checkbox.checked) {
+                    daysInput.readOnly = false;
+                    daysInput.style.backgroundColor = '';
+                } else {
+                    daysInput.readOnly = true;
+                    daysInput.value = '';  // Clear value when unchecked
+                    daysInput.style.backgroundColor = '#eee';
+                }
+            }
+
+            toggleInput();  // Initial state
+            checkbox.addEventListener('change', toggleInput);
+        }
+    });
+</script>
+{% endblock %}

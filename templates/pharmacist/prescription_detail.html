@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Prescription Order Details{% endblock %}
+
+{% block content %}
+<!-- Display Messages -->
+{% if messages %}
+<div class="container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">
+                    <i class="fas fa-prescription-bottle-alt"></i> Prescription Order Details for #{{ prescription_detail.id }}
+                </h1>
+                <a href="{% url 'pharmacist:prescriptions' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Prescriptions
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Patient Information -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Patient Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Name:</dt>
+                        <dd class="col-sm-8">{{ prescription_detail.patient.get_full_name|default:prescription_detail.patient.username }}</dd>
+                        
+                        <dt class="col-sm-4">Email:</dt>
+                        <dd class="col-sm-8">{{ prescription_detail.patient.email }}</dd>
+                        
+                        <dt class="col-sm-4">Username:</dt>
+                        <dd class="col-sm-8">{{ prescription_detail.patient.username }}</dd>
+                        
+                        <dt class="col-sm-4">Patient ID:</dt>
+                        <dd class="col-sm-8">{{ prescription_detail.patient.id|slice:":8" }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Information -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Order Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Request Date:</dt>
+                        <dd class="col-sm-8">{{ prescription_detail.uploaded_at|date:"M d, Y H:i" }}</dd>
+                        <dt class="col-sm-4">Status:</dt>
+                        <dd class="col-sm-8">
+                            {% if prescription_detail.status == 'pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% elif prescription_detail.status == 'shipped' %}
+                                <span class="badge bg-info">Shipped</span>
+                            {% elif prescription_detail.status == 'delivered' %}
+                                <span class="badge bg-success">Delivered</span>
+                            {% elif prescription_detail.status == 'cancelled' %}
+                                <span class="badge bg-danger">Cancelled</span>
+                                    {% if prescription_detail.status == 'cancelled' and prescription_detail.cancel_reason %}
+                                        <dt class="col-sm-4">Reason:</dt>
+                                        <dt class="col-sm-8">{{ prescription_detail.cancel_reason }}</dt>
+                                    {% endif %}
+                                </dd>
+                            {% else %}
+                                <span class="badge bg-secondary">Unknown</span>
+                            {% endif %}
+                        </dd>
+                        
+                        <dt class="col-sm-4">Total Items:</dt>
+                        <dd class="col-sm-8">{{ prescription_detail.items.count }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Requested Medications</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Medication</th>
+                                    <th>Dosage</th>
+                                    <th>Route</th>
+                                    <th>Frequency</th>
+                                    <th>Instructions</th>
+                                    <th>Durations Days</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in prescription_detail.items.all %}
+                                <tr>
+                                    <td>{{ item.medication.name }}</td>
+                                    <td>{{ item.dosage }}</td>
+                                    <td>{{ item.route }}</td>
+                                    <td>{{ item.frequency }}</td>
+                                    <td>{{ item.instructions }}</td>
+                                    <td>{{ item.duration_days }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'pharmacist:update_prescription_status' prescription_detail.id %}">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <select name="status" class="form-select">
+                            <option disabled selected>Update status...</option>
+                            <option value="pending" {% if prescription_detail.status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="delivered" {% if prescription_detail.status == 'delivered' %}selected{% endif %}>Approved</option>
+                            <option value="shipped" {% if prescription_detail.status == 'shipped' %}selected{% endif %}>Shipped</option>
+                            <option value="cancelled" {% if prescription_detail.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+{% endblock %}

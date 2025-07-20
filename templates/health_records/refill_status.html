@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>My Prescription Refill Status</h2>
+
+<table border="1" cellpadding="8" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Uploaded At</th>
+            <th>Record Type</th>
+            <th>Description</th>
+            <th>File Name</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for record in records %}
+        <tr>
+            <td>{{ record.uploaded_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ record.get_record_type_display }}</td>
+            <td>{{ record.description|default:"-" }}</td>
+            <td>{{ record.file.name|slice:"10:" }}</td>
+            <td>
+                {% if record.refill_status == 'pending' %}
+                    <span class="badge bg-warning text-dark">
+                        <i class="fas fa-clock"></i> Pending
+                    </span>
+                {% elif record.refill_status == 'approved' %}
+                    <span class="badge bg-success">
+                        <i class="fas fa-check"></i> Approved
+                    </span>
+                {% elif record.refill_status == 'rejected' %}
+                    <div>
+                        <span class="badge bg-danger">
+                            <i class="fas fa-times"></i> Rejected
+                        </span>
+                        {% if record.rejection_reason %}
+                            <br><small class="text-muted mt-1">
+                                Reason: {{ record.rejection_reason }}
+                            </small>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <span class="badge bg-secondary">
+                        <i class="fas fa-question"></i> {{ record.refill_status|title }}
+                    </span>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5">No medical records found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Refill Requests{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">
+                <i class="fas fa-prescription-bottle-alt"></i> Prescription Refill Requests
+            </h1>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <form method="GET" action="" class="d-flex">
+                <!-- Preserve status filter when searching -->
+                {% if status_filter and status_filter != 'all' %}
+                    <input type="hidden" name="status" value="{{ status_filter }}">
+                {% endif %}
+                <div class="input-group">
+                    <input type="text" class="form-control" name="search" 
+                           placeholder="Search by patient name, email, or medication..." 
+                           value="{{ search_query }}"
+                           aria-label="Search refill requests">
+                    <button class="btn btn-outline-primary" type="submit">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                    {% if search_query %}
+                        <a href="{% url 'pharmacist:refill_requests' %}{% if status_filter and status_filter != 'all' %}?status={{ status_filter }}{% endif %}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Clear
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+        {% if search_query %}
+        <div class="col-md-6">
+            <div class="alert alert-info py-2 mb-0">
+                <i class="fas fa-info-circle"></i> 
+                Searching for: <strong>"{{ search_query }}"</strong>
+                {% if status_filter and status_filter != 'all' %}
+                    in <strong>{{ status_filter }}</strong> requests
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Filter Options -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="btn-group flex-wrap" role="group">
+                <a href="{% url 'pharmacist:refill_requests' %}{% if search_query %}?search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'all' or not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    <i class="fas fa-list"></i> All Requests ({{ total_count|default:0 }})
+                </a>
+                <a href="{% url 'pharmacist:refill_requests' %}?status=pending{% if search_query %}&search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                    <i class="fas fa-clock"></i> Pending ({{ pending_count|default:0 }})
+                </a>
+                <a href="{% url 'pharmacist:refill_requests' %}?status=approved{% if search_query %}&search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'approved' %}btn-success{% else %}btn-outline-success{% endif %}">
+                    <i class="fas fa-check"></i> Approved ({{ approved_count|default:0 }})
+                </a>
+                <a href="{% url 'pharmacist:refill_requests' %}?status=rejected{% if search_query %}&search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                    <i class="fas fa-times"></i> Rejected ({{ rejected_count|default:0 }})
+                </a>
+                <a href="{% url 'pharmacist:refill_requests' %}?status=preparing{% if search_query %}&search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'preparing' %}btn-info{% else %}btn-outline-info{% endif %}">
+                    <i class="fas fa-box"></i> Preparing ({{ preparing_count|default:0 }})
+                </a>
+                <a href="{% url 'pharmacist:refill_requests' %}?status=shipped{% if search_query %}&search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'shipped' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    <i class="fas fa-truck"></i> Shipped ({{ shipped_count|default:0 }})
+                </a>
+                <a href="{% url 'pharmacist:refill_requests' %}?status=delivered{% if search_query %}&search={{ search_query }}{% endif %}" 
+                   class="btn {% if status_filter == 'delivered' %}btn-success{% else %}btn-outline-success{% endif %}">
+                    <i class="fas fa-check-circle"></i> Delivered ({{ delivered_count|default:0 }})
+                </a>
+            </div>
+        </div>
+        <div class="col-md-12 mt-2">
+            <small class="text-muted">
+                Showing: {{ refill_requests|length }} of {{ total_count|default:0 }} requests
+                {% if search_query %}(filtered){% endif %}
+            </small>
+        </div>
+    </div>
+
+    <!-- Refill Requests Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if refill_requests %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Request ID</th>
+                                    <th>Patient</th>
+                                    <th>Request Date</th>
+                                    <th>Medications</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in refill_requests %}
+                                <tr>
+                                    <td>
+                                        <strong>#{{ request.id }}</strong>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <strong>{{ request.patient.get_full_name|default:request.patient.username }}</strong>
+                                        </div>
+                                        <small class="text-muted">{{ request.patient.email }}</small>
+                                    </td>
+                                    <td>{{ request.created_at|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        <ul class="list-unstyled mb-0">
+                                            {% for item in request.items.all %}
+                                            <li class="small">
+                                                {{ item.prescription_item.medication.name }} 
+                                                ({{ item.requested_days }} days)
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </td>
+                                    <td>
+                                        {% if request.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="fas fa-clock"></i> Pending
+                                            </span>
+                                        {% elif request.status == 'approved' %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check"></i> Approved
+                                            </span>
+                                        {% elif request.status == 'rejected' %}
+                                            <div>
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-times"></i> Rejected
+                                                </span>
+                                                {% if request.rejection_reason %}
+                                                    <br><small class="text-muted mt-1">
+                                                        Reason: {{ request.rejection_reason }}
+                                                    </small>
+                                                {% endif %}
+                                            </div>
+                                        {% elif request.status == 'preparing' %}
+                                            <span class="badge bg-info">
+                                                <i class="fas fa-box"></i> Preparing to Ship
+                                            </span>
+                                        {% elif request.status == 'shipped' %}
+                                            <span class="badge bg-primary">
+                                                <i class="fas fa-truck"></i> Shipped
+                                            </span>
+                                        {% elif request.status == 'delivered' %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle"></i> Delivered
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-question"></i> {{ request.status|title }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{% url 'pharmacist:refill_request_detail' request.id %}" 
+                                               class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-prescription-bottle-alt fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">
+                            {% if search_query %}
+                                No refill requests found for "{{ search_query }}"
+                            {% elif status_filter == 'pending' %}
+                                No pending refill requests
+                            {% elif status_filter == 'approved' %}
+                                No approved refill requests
+                            {% elif status_filter == 'rejected' %}
+                                No rejected refill requests
+                            {% else %}
+                                No refill requests found
+                            {% endif %}
+                        </h5>
+                        <p class="text-muted">
+                            {% if search_query %}
+                                Try searching with different keywords or check the spelling.
+                            {% elif status_filter == 'pending' %}
+                                No refill requests are currently waiting for your review.
+                            {% elif status_filter == 'approved' %}
+                                No refill requests have been approved yet.
+                            {% elif status_filter == 'rejected' %}
+                                No refill requests have been rejected.
+                            {% else %}
+                                No refill requests have been submitted yet.
+                            {% endif %}
+                        </p>
+                        <div class="btn-group" role="group">
+                            {% if search_query %}
+                                <a href="{% url 'pharmacist:refill_requests' %}{% if status_filter and status_filter != 'all' %}?status={{ status_filter }}{% endif %}" 
+                                   class="btn btn-primary btn-sm">
+                                    <i class="fas fa-times"></i> Clear Search
+                                </a>
+                            {% endif %}
+                            {% if status_filter != 'all' and status_filter %}
+                                <a href="{% url 'pharmacist:refill_requests' %}{% if search_query %}?search={{ search_query }}{% endif %}" 
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-list"></i> View All Requests
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+{% csrf_token %}
+{% endblock %}

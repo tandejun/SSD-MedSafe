@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Welcome to MedSafe</title>
+</head>
+<body>
+    <!-- Hero Banner -->
+    <section class="py-5 text-center bg-primary text-white">
+        <div class="container">
+        <h1 class="display-5 fw-bold">MedSafe, Your Trusted Pharmacy</h1>
+        <p class="lead">Beyond medicine — we offer services that make your healthcare easier.</p>
+        </div>
+    </section>
+
+    <!-- Service Grid -->
+    <section id="services" class="py-5">
+        <div class="container">
+        <h2 class="mb-4 text-center">Our Services</h2>
+        <div class="row g-4">
+            <!-- Service Card -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Online Prescription Refill</h5>
+                        <p class="card-text">Easily request refills from the comfort of your home.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Medication Delivery</h5>
+                        <p class="card-text">Get your medicines delivered safely and promptly to your doorstep.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Pharmacist Consultation</h5>
+                        <p class="card-text">Speak with licensed pharmacists for personalized medication advice and interactions. Walk-in only.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Vaccination Services</h5>
+                        <p class="card-text">We offer flu, COVID-19, and travel vaccines by certified staff. Walk-in only.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Medication Synchronization</h5>
+                        <p class="card-text">Sync your refills so all medications are ready on a single pickup or delivery day.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Health Screenings</h5>
+                        <p class="card-text">We provide blood pressure, glucose, and cholesterol screenings on-site.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </section>
+</body>
+</html>
+{% endblock %}

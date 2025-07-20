@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Refill Request Details{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">
+                    <i class="fas fa-prescription-bottle-alt"></i> Refill Request #{{ refill_request.id }}
+                </h1>
+                <a href="{% url 'pharmacist:refill_requests' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Requests
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Patient Information -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Patient Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Name:</dt>
+                        <dd class="col-sm-8">{{ refill_request.patient.get_full_name|default:refill_request.patient.username }}</dd>
+                        
+                        <dt class="col-sm-4">Email:</dt>
+                        <dd class="col-sm-8">{{ refill_request.patient.email }}</dd>
+                        
+                        <dt class="col-sm-4">Username:</dt>
+                        <dd class="col-sm-8">{{ refill_request.patient.username }}</dd>
+                        
+                        <dt class="col-sm-4">Patient ID:</dt>
+                        <dd class="col-sm-8">{{ refill_request.patient.id|slice:":8" }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <!-- Request Information -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Request Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Request Date:</dt>
+                        <dd class="col-sm-8">{{ refill_request.created_at|date:"M d, Y H:i" }}</dd>
+                        
+                        <dt class="col-sm-4">Status:</dt>
+                        <dd class="col-sm-8">
+                            {% if refill_request.status == 'pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% elif refill_request.status == 'approved' %}
+                                <span class="badge bg-success">Approved</span>
+                            {% elif refill_request.status == 'rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                                    {% if refill_request.status == 'rejected' and refill_request.rejection_reason %}
+                                        <dt class="col-sm-4">Reason:</dt>
+                                        <dt class="col-sm-8">{{ refill_request.rejection_reason }}</dt>
+                                    {% endif %}
+                                </dd>
+                            {% else %}
+                                <span class="badge bg-secondary">Unknown</span>
+                            {% endif %}
+                        </dd>
+                        
+                        <dt class="col-sm-4">Total Items:</dt>
+                        <dd class="col-sm-8">{{ refill_request.items.count }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Requested Items -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Requested Medications</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="thead-light">
+    <tr>
+        <th>Medication</th>
+        <th>Dosage & Frequency</th>
+        <th>Days Requested / Units Needed</th>
+        <th>Current Stock</th>
+        <th>Status</th>
+    </tr>
+</thead>
+                            <tbody>
+                                {% for calc in items_with_calculations %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ calc.item.prescription_item.medication.name }}</strong><br>
+                                        <small class="text-muted">
+                                            {{ calc.item.prescription_item.medication.strength }} 
+                                            ({{ calc.item.prescription_item.medication.form }})
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <strong>Dosage:</strong> {{ calc.item.prescription_item.dosage }}<br>
+                                        <strong>Frequency:</strong> {{ calc.item.prescription_item.frequency }}<br>
+                                        <small class="text-muted">{{ calc.item.prescription_item.instructions|default:"-" }}</small>
+                                    </td>
+                                    <td>
+                                        <strong>Days Requested:</strong> {{ calc.item.requested_days }} days<br>
+                                        <strong>Units Needed:</strong> <strong class="text-success">{{ calc.units_needed }} units</strong><br>
+                                        <small class="text-muted"><em>{{ calc.item.requested_days }} days × {{ calc.daily_doses }}/day</em></small>
+                                    </td>
+                                    <td>
+                                        <strong class="{% if calc.item.prescription_item.medication.available_quantity == 0 %}text-danger{% elif calc.item.prescription_item.medication.available_quantity < 50 %}text-warning{% else %}text-success{% endif %}">
+                                            {{ calc.item.prescription_item.medication.available_quantity }} units
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        {% if calc.has_sufficient_stock %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check"></i> Sufficient
+                                            </span>
+
+                                        {% else %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-times"></i> Insufficient
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <button 
+                                id="rejectBtn"
+                                class="btn btn-danger" 
+                                {% if refill_request.status != 'pending' %}disabled{% endif %}
+                            >
+                                <i class="fas fa-times"></i> Reject Request
+                            </button>
+                        </div>
+                        <div>
+                            <button 
+                                id="approveBtn"
+                                class="btn btn-success" 
+                                {% if refill_request.status != 'pending' %}disabled{% endif %}
+                            >
+                                <i class="fas fa-check"></i> Approve & Process
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.0.0/css/all.min.css">
+
+<script nonce="{{ request.csp_nonce }}">
+console.log('Script loaded for refill request details');
+
+function approveRequest() {
+    console.log('Approve button clicked');
+    if (confirm('Approve and process this refill request?')) {
+        updateRefillStatus('approve');
+    }
+}
+
+function rejectRequest() {
+    console.log('Reject button clicked');
+    const reason = prompt('Enter reason for rejecting this request:');
+    if (reason && reason.trim()) {
+        updateRefillStatus('reject', reason.trim());
+    }
+}
+
+function updateRefillStatus(action, reason = '') {
+    console.log('updateRefillStatus called with:', action, reason);
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (!csrfToken) {
+        console.error('CSRF token not found!');
+        alert('Error: CSRF token not found. Please refresh the page.');
+        return;
+    }
+    
+    console.log('CSRF token found:', csrfToken.value.substring(0, 10) + '...');
+    
+    const data = new URLSearchParams();
+    data.append('action', action);
+    if (reason) {
+        data.append('rejection_reason', reason);
+    }
+    
+    const url = "{% url 'pharmacist:update_refill_status' refill_request.id %}";
+    console.log('Making request to URL:', url);
+    console.log('Request data:', data.toString());
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken.value
+        },
+        body: data.toString()
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.success) {
+            alert(`Request ${data.new_status} successfully!`);
+            location.reload();
+        } else {
+            alert("Failed: " + data.error);
+        }
+    })
+    .catch(err => {
+        console.error('Error:', err);
+        alert("Error updating status: " + err.message);
+    });
+}
+
+// Check if everything is loaded properly
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+    console.log('CSRF token available:', !!csrfToken);
+    
+    const approveBtn = document.getElementById('approveBtn');
+    const rejectBtn = document.getElementById('rejectBtn');
+    console.log('Approve button found:', !!approveBtn);
+    console.log('Reject button found:', !!rejectBtn);
+    
+    if (approveBtn) {
+        console.log('Approve button disabled:', approveBtn.disabled);
+        approveBtn.addEventListener('click', approveRequest);
+    }
+    
+    if (rejectBtn) {
+        console.log('Reject button disabled:', rejectBtn.disabled);
+        rejectBtn.addEventListener('click', rejectRequest);
+    }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="alert alert-success">
+    The order status has been updated successfully.
+</div>
+<a href="{% url 'health_records:list_prescription' %}">Back to prescriptions</a>
+{% endblock %}

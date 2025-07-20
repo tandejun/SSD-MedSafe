@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Pharmacist Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">
+                <i class="fas fa-pills"></i> Pharmacist Dashboard
+            </h1>
+            <p class="text-muted">Welcome, {{ user.get_full_name|default:user.username }}!</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <i class="fas fa-prescription-bottle-alt fa-3x text-primary mb-3"></i>
+                    <h4 class="card-title">{{ pending_refills }}</h4>
+                    <p class="card-text">Pending Refills</p>
+                    <a href="{% url 'pharmacist:refill_requests' %}" class="btn btn-outline-primary btn-sm">View All</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                    <h4 class="card-title">{{ low_stock_count }}</h4>
+                    <p class="card-text">Low Stock Items</p>
+                    <a href="{% url 'pharmacist:inventory' %}?low_stock=true" class="btn btn-outline-warning btn-sm">Check Inventory</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <i class="fas fa-boxes fa-3x text-info mb-3"></i>
+                    <h4 class="card-title">{{ total_medications }}</h4>
+                    <p class="card-text">Total Medications</p>
+                    <a href="{% url 'pharmacist:inventory' %}" class="btn btn-outline-info btn-sm">Manage Inventory</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-prescription fa-3x text-success mb-3"></i>
+                    <h4 class="card-title">-</h4>
+                    <p class="card-text">Prescriptions</p>
+                    <a href="{% url 'pharmacist:prescriptions' %}" class="btn btn-outline-success btn-sm">View All</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-2">
+                            <a href="{% url 'pharmacist:inventory' %}" class="btn btn-primary btn-block">
+                                <i class="fas fa-boxes"></i><br>
+                                Manage Inventory
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'pharmacist:add_medication' %}" class="btn btn-success btn-block">
+                                <i class="fas fa-plus"></i><br>
+                                Add Medication
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'pharmacist:refill_requests' %}" class="btn btn-warning btn-block">
+                                <i class="fas fa-prescription-bottle-alt"></i><br>
+                                Process Refills
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'pharmacist:prescriptions' %}" class="btn btn-info btn-block">
+                                <i class="fas fa-file-prescription"></i><br>
+                                View Prescriptions
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alert -->
+    {% if low_stock_medications %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p>The following medications are running low on stock:</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Medication</th>
+                                    <th>Form</th>
+                                    <th>Strength</th>
+                                    <th>Current Stock</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for medication in low_stock_medications %}
+                                <tr>
+                                    <td>{{ medication.name }}</td>
+                                    <td>{{ medication.form }}</td>
+                                    <td>{{ medication.strength }}</td>
+                                    <td>
+                                        <span>{{ medication.available_quantity }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'pharmacist:inventory' %}" class="btn btn-sm btn-outline-primary">Restock</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if low_stock_count > 5 %}
+                    <p class="text-muted mt-2">
+                        <small>Showing 5 of {{ low_stock_count }} low stock items. <a href="{% url 'pharmacist:inventory' %}?low_stock=true">View all</a></small>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}

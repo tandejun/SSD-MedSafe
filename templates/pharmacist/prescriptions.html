@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Prescriptions{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">
+                <i class="fas fa-file-prescription"></i> Prescriptions
+            </h1>
+        </div>
+    </div>
+
+    <!-- Status Filter Buttons -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title mb-3">
+                        <i class="fas fa-filter"></i> Filter by Status
+                    </h6>
+                    <div class="btn-group" role="group" aria-label="Status filters">
+                        <a href="?status=all" 
+                           class="btn {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                            <i class="fas fa-list"></i> All ({{ total_count|default:0 }})
+                        </a>
+                        <a href="?status=pending" 
+                           class="btn {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                            <i class="fas fa-clock"></i> Pending ({{ pending_count|default:0 }})
+                        </a>
+                        <a href="?status=shipped" 
+                           class="btn {% if status_filter == 'shipped' %}btn-info{% else %}btn-outline-info{% endif %}">
+                            <i class="fas fa-shipping-fast"></i> Shipped ({{ shipped_count|default:0 }})
+                        </a>
+                        <a href="?status=delivered" 
+                           class="btn {% if status_filter == 'delivered' %}btn-success{% else %}btn-outline-success{% endif %}">
+                            <i class="fas fa-check-circle"></i> Delivered ({{ delivered_count|default:0 }})
+                        </a>
+                        <a href="?status=cancelled" 
+                           class="btn {% if status_filter == 'cancelled' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            <i class="fas fa-times-circle"></i> Cancelled ({{ cancelled_count|default:0 }})
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 text-end">
+            <small class="text-muted">
+                Showing: {{ prescriptions|length }} of {{ total_count|default:0 }} prescriptions
+            </small>
+        </div>
+    </div>
+
+    <!-- Prescriptions Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if prescriptions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Prescription ID</th>
+                                    <th>Patient</th>
+                                    <th>Upload Date</th>
+                                    <th>Doctor</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for prescription in prescriptions %}
+                                <tr>
+                                    <td>
+                                        <strong>#{{ prescription.id|slice:":8" }}</strong>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <strong>{{ prescription.patient.get_full_name|default:prescription.patient.username }}</strong>
+                                        </div>
+                                        <small class="text-muted">{{ prescription.patient.email }}</small>
+                                    </td>
+                                    <td>{{ prescription.uploaded_at|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        {% if prescription.doctor_name %}
+                                            {{ prescription.doctor_name }}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if prescription.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="fas fa-clock"></i> Pending
+                                            </span>
+                                        {% elif prescription.status == 'shipped' %}
+                                            <span class="badge bg-info text-white">
+                                                <i class="fas fa-shipping-fast"></i> Shipped
+                                            </span>
+                                        {% elif prescription.status == 'delivered' %}
+                                            <span class="badge bg-success text-white">
+                                                <i class="fas fa-check-circle"></i> Delivered
+                                            </span>
+                                        {% elif prescription.status == 'cancelled' %}
+                                            <span class="badge bg-danger text-white">
+                                                <i class="fas fa-times-circle"></i> Cancelled
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary text-white">{{ prescription.status|title }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a class="btn btn-outline-primary" 
+                                                    href="{% url 'pharmacist:prescription_detail' prescription.id %}" >
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-file-prescription fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No prescriptions found</h5>
+                        {% if status_filter != 'all' %}
+                            <p class="text-muted">No prescriptions with status "{{ status_filter|title }}" found.</p>
+                            <a href="?status=all" class="btn btn-outline-primary">
+                                <i class="fas fa-list"></i> View All Prescriptions
+                            </a>
+                        {% else %}
+                            <p class="text-muted">No prescriptions have been uploaded yet.</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+{% csrf_token %}
+{% endblock %}

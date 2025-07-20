@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment - MedSafe{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-credit-card me-2"></i>Payment for Bill {{ bill.bill_number }}
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <!-- Bill Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5>Bill Information</h5>
+                            <p><strong>Bill Number:</strong> {{ bill.bill_number }}</p>
+                            <p><strong>Issue Date:</strong> {{ bill.issue_date|date:"M d, Y" }}</p>
+                            <p><strong>Due Date:</strong> {{ bill.due_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="text-primary">Total Amount</h4>
+                                    <h2 class="text-success">${{ bill.total_amount }}</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bill Items -->
+                    <div class="mb-4">
+                        <h5>Items</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Medication</th>
+                                        <th>Quantity</th>
+                                        <th>Unit Price</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in bill.items.all %}
+                                    <tr>
+                                        <td>{{ item.medication_name }}</td>
+                                        <td>{{ item.quantity }}</td>
+                                        <td>${{ item.unit_price }}</td>
+                                        <td>${{ item.total_price }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Payment Section -->
+                    <div class="text-center">
+                        <div class="alert alert-info mb-4">
+                            <i class="fas fa-lock me-2"></i>
+                            <strong>Secure Payment:</strong> Your payment will be processed securely through Stripe.
+                        </div>
+                        
+                        <!-- Simple form -->
+                        <form method="post" id="paymentForm">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-lg px-5" id="payButton">
+                                <i class="fas fa-credit-card me-2"></i>
+                                Pay ${{ bill.total_amount }} with Stripe
+                            </button>
+                        </form>
+                        
+                        <p class="text-muted mt-3">
+                            <small>
+                                <i class="fas fa-shield-alt me-1"></i>
+                                Your payment information is secured by 256-bit SSL encryption
+                            </small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Back to Dashboard -->
+            <div class="text-center mt-3">
+                <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

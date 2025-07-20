@@ -1,0 +1,23 @@
+# Python
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+
+# Virtual Enviroment
+venv/
+env/
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+logs/
+
+# VS Code
+.vscode/
+
+# Secrets
+.env
+MedSafe/settings_local.py

@@ -1,0 +1,71 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      # 1️⃣ Bandit
+      - name: Run Bandit
+        run: |
+          pip install bandit
+          bandit -r . -f json -o bandit.json --exit-zero
+
+      # 2️⃣ Upload JSON report as artifacts
+      - name: Upload Bandit JSON results
+        uses: actions/upload-artifact@v4        
+        with:
+          name: bandit-json-report
+          path: bandit.json
+      
+      # 2️⃣ SonarQube (Joshua)
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+
+      # 3️⃣ OWASP ZAP (Aqmal)
+      - name: Run OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: 'https://medsafe.ddns.net'
+          fail_action: false
+          cmd_options: '-a'
+          artifact_name: 'zap-html-report'
+          allow_issue_writing: false
+
+
+      # # 4️⃣ (Khev)
+      # - name: (Khev)
+      #   uses: returntocorp/semgrep-action@v1
+      #   with:
+      #     config: "p/ci"
+
+      # # 5️⃣ (Xavier)
+      # - name: (Xavier)
+      #   uses: snyk/actions@master
+      #   env:
+      #     SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      #   with:
+      #     args: test --all-projects

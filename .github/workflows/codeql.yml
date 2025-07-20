@@ -1,0 +1,124 @@
+name: "CodeQL Analysis"
+on: [push, pull_request]
+jobs:
+  analyze:
+    name: Analyze Code with CodeQL
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'python' ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+      
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+      
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+          upload: false
+          output: ./codeql-results
+          add-snippet: true
+      
+      - name: Display CodeQL Results
+        if: always()
+        run: |
+          echo "=== CodeQL Analysis Results ==="
+          
+          # Check if results directory exists
+          if [ -d "./codeql-results" ]; then
+            echo "Found CodeQL results directory:"
+            ls -la ./codeql-results/
+            
+            # Find and process SARIF files
+            find ./codeql-results -name "*.sarif" -type f | while read sarif; do
+              echo ""
+              echo "=== Analyzing: $(basename $sarif) ==="
+              
+              # Get file size
+              echo "File size: $(ls -lh "$sarif" | awk '{print $5}')"
+              
+              # Try to extract summary using jq if available
+              if command -v jq &> /dev/null; then
+                echo ""
+                echo "Analysis Summary:"
+                echo "----------------"
+                
+                # Count total findings
+                total_results=$(jq '.runs[0].results | length' "$sarif" 2>/dev/null || echo "0")
+                echo "Total findings: $total_results"
+                
+                # Count by severity
+                if [ "$total_results" != "0" ]; then
+                  echo ""
+                  echo "Findings by severity:"
+                  jq -r '.runs[0].results[].level // "note"' "$sarif" 2>/dev/null | sort | uniq -c || true
+                  
+                  # Show first 5 findings
+                  echo ""
+                  echo "First 5 findings:"
+                  jq -r '.runs[0].results[:5][] | "- [\(.level // "note")] \(.message.text)"' "$sarif" 2>/dev/null || true
+                  
+                  # List affected files
+                  echo ""
+                  echo "Affected files:"
+                  jq -r '.runs[0].results[].locations[0].physicalLocation.artifactLocation.uri' "$sarif" 2>/dev/null | sort | uniq | head -10 || true
+                fi
+              else
+                # If jq is not available, show first few lines
+                echo "SARIF file preview (first 100 lines):"
+                head -100 "$sarif"
+              fi
+            done
+          else
+            echo "No CodeQL results directory found at ./codeql-results"
+            echo "Checking other possible locations..."
+            find . -name "*.sarif" -type f 2>/dev/null | head -10 || echo "No SARIF files found"
+          fi
+      
+      - name: Create Summary Report
+        if: always()
+        run: |
+          # Create a markdown summary for the workflow
+          echo "## CodeQL Analysis Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -d "./codeql-results" ] && [ -n "$(find ./codeql-results -name '*.sarif' -type f)" ]; then
+            echo "✅ CodeQL analysis completed successfully" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            
+            # Add summary statistics if jq is available
+            if command -v jq &> /dev/null; then
+              for sarif in ./codeql-results/*.sarif; do
+                if [ -f "$sarif" ]; then
+                  filename=$(basename "$sarif")
+                  total=$(jq '.runs[0].results | length' "$sarif" 2>/dev/null || echo "0")
+                  echo "- **$filename**: $total findings" >> $GITHUB_STEP_SUMMARY
+                fi
+              done
+            fi
+          else
+            echo "⚠️ No CodeQL results were generated" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      - name: Upload CodeQL Results as Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-results-${{ matrix.language }}-${{ github.run_number }}
+          path: |
+            ./codeql-results/**/*.sarif
+            ./codeql-results/**/*
+          retention-days: 30
+          if-no-files-found: warn

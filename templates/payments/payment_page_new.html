@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment - MedSafe{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-credit-card me-2"></i>Payment for Bill {{ bill.bill_number }}</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Bill Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Bill Information</h6>
+                            <p class="mb-1"><strong>Bill Number:</strong> {{ bill.bill_number }}</p>
+                            <p class="mb-1"><strong>Issue Date:</strong> {{ bill.issue_date|date:"M d, Y" }}</p>
+                            <p class="mb-0"><strong>Due Date:</strong> {{ bill.due_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Related Refill</h6>
+                            <p class="mb-1"><strong>Condition:</strong> {{ bill.refill_request.prescription.condition }}</p>
+                            <p class="mb-0"><strong>Request Date:</strong> {{ bill.refill_request.created_at|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Payment Summary -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title">Payment Summary</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    {% for item in bill.items.all %}
+                                    <tr>
+                                        <td>{{ item.medication_name }}</td>
+                                        <td class="text-muted">{{ item.description }}</td>
+                                        <td class="text-end">${{ item.total_price|floatformat:2 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </table>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <strong>Total Amount:</strong>
+                                <strong class="text-success fs-4">${{ bill.total_amount|floatformat:2 }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Form -->
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            This is a simplified payment system for demonstration. 
+                            In production, this would integrate with Stripe or another payment processor.
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-credit-card me-2"></i>Complete Payment (${{ bill.total_amount|floatformat:2 }})
+                            </button>
+                            <a href="{% url 'payments:bill_detail' bill.id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Bill Details
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

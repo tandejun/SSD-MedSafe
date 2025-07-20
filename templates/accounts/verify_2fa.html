@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load form_tags %}
+
+{% block title %}Two-Factor Authentication{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg border-0 rounded-lg">
+            <div class="card-body p-4">
+                <h2 class="text-center mb-4">Two-Factor Authentication</h2>
+                <p class="text-center text-muted mb-4">
+                    Enter the 6-digit code from your Google Authenticator app
+                </p>
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        {{ form.otp_token }}
+                        {% if form.otp_token.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ form.otp_token.errors|striptags }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">Verify</button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <a href="{% url 'login' %}" class="text-muted">Cancel and return to login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
