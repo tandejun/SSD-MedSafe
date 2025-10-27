@@ -32,7 +32,7 @@ jobs:
 
       # 2️⃣ Upload JSON report as artifacts
       - name: Upload Bandit JSON results
-        uses: actions/upload-artifact@v4        
+        uses: actions/upload-artifact@v5        
         with:
           name: bandit-json-report
           path: bandit.json
